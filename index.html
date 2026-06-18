@@ -1,981 +1,1527 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>UA Costa Market</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    /* ── TOKENS ── */
-    :root {
-      --blue:    #2563EB;
-      --blue-lt: #EFF6FF;
-      --yellow:  #FBBF24;
-      --dark:    #0F172A;
-      --mid:     #475569;
-      --soft:    #94A3B8;
-      --line:    #E2E8F0;
-      --bg:      #F8FAFC;
-      --white:   #FFFFFF;
-      --green:   #16A34A;
-      --red:     #DC2626;
-      --radius:  12px;
-      --shadow:  0 2px 8px rgba(15,23,42,.08);
-    }
-
-    /* ── RESET ── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--dark); -webkit-font-smoothing: antialiased; }
-    button { cursor: pointer; border: none; background: none; font-family: inherit; }
-    input, textarea, select { font-family: inherit; }
-    img { display: block; max-width: 100%; }
-
-    /* ── LAYOUT ── */
-    #app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-
-    /* ── HEADER ── */
-    .header {
-      background: var(--white);
-      border-bottom: 1px solid var(--line);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .header-logo {
-      width: 32px; height: 32px;
-      background: linear-gradient(135deg, var(--blue) 0%, #1D4ED8 100%);
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px; flex-shrink: 0;
-    }
-    .header-title { font-size: 17px; font-weight: 700; color: var(--dark); flex: 1; }
-    .header-sub   { font-size: 11px; color: var(--soft); margin-top: 1px; }
-    .btn-icon {
-      width: 36px; height: 36px;
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px;
-      background: var(--bg);
-      transition: background .15s;
-    }
-    .btn-icon:active { background: var(--line); }
-
-    /* ── TABS ── */
-    .tabs {
-      display: flex;
-      background: var(--white);
-      border-bottom: 1px solid var(--line);
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab {
-      flex-shrink: 0;
-      padding: 10px 14px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--soft);
-      border-bottom: 2px solid transparent;
-      transition: color .15s, border-color .15s;
-      white-space: nowrap;
-    }
-    .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
-
-    /* ── SCROLL AREA ── */
-    .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-
-    /* ── SEARCH ── */
-    .search-wrap { padding: 12px 16px; background: var(--white); border-bottom: 1px solid var(--line); }
-    .search-box {
-      display: flex;
-      align-items: center;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 8px 12px;
-      gap: 8px;
-    }
-    .search-box input {
-      flex: 1;
-      border: none;
-      background: none;
-      font-size: 15px;
-      color: var(--dark);
-      outline: none;
-    }
-    .search-box input::placeholder { color: var(--soft); }
-
-    /* ── FILTERS ── */
-    .filters {
-      display: flex;
-      gap: 8px;
-      padding: 10px 16px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .filters::-webkit-scrollbar { display: none; }
-    .chip {
-      flex-shrink: 0;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 500;
-      background: var(--white);
-      border: 1px solid var(--line);
-      color: var(--mid);
-      transition: all .15s;
-    }
-    .chip.active { background: var(--blue); border-color: var(--blue); color: var(--white); }
-
-    /* ── GRID ── */
-    .grid { padding: 12px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-
-    /* ── CARD ── */
-    .card {
-      background: var(--white);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      cursor: pointer;
-      transition: transform .15s, box-shadow .15s;
-    }
-    .card:active { transform: scale(.98); box-shadow: none; }
-    .card-img {
-      width: 100%; aspect-ratio: 4/3;
-      object-fit: cover;
-      background: var(--line);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 32px;
-    }
-    .card-body { padding: 10px; }
-    .card-cat {
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .5px;
-      color: var(--blue);
-      margin-bottom: 4px;
-    }
-    .card-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--dark);
-      line-height: 1.35;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .card-price {
-      margin-top: 6px;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--blue);
-    }
-    .card-price.free { color: var(--green); }
-    .card-city {
-      font-size: 11px;
-      color: var(--soft);
-      margin-top: 3px;
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    /* ── EMPTY ── */
-    .empty {
-      text-align: center;
-      padding: 60px 32px;
-      color: var(--soft);
-    }
-    .empty-icon { font-size: 48px; margin-bottom: 12px; }
-    .empty-title { font-size: 16px; font-weight: 600; color: var(--mid); margin-bottom: 6px; }
-    .empty-sub { font-size: 14px; line-height: 1.5; }
-
-    /* ── FAB ── */
-    .fab {
-      position: fixed;
-      bottom: 24px; right: 20px;
-      width: 56px; height: 56px;
-      border-radius: 50%;
-      background: var(--blue);
-      color: var(--white);
-      font-size: 26px;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 16px rgba(37,99,235,.4);
-      z-index: 200;
-      transition: transform .15s, box-shadow .15s;
-    }
-    .fab:active { transform: scale(.93); box-shadow: 0 2px 8px rgba(37,99,235,.3); }
-
-    /* ── MODAL OVERLAY ── */
-    .overlay {
-      position: fixed; inset: 0;
-      background: rgba(15,23,42,.5);
-      z-index: 300;
-      display: flex;
-      align-items: flex-end;
-      animation: fadeIn .2s ease;
-    }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-    /* ── SHEET ── */
-    .sheet {
-      background: var(--white);
-      border-radius: 20px 20px 0 0;
-      width: 100%;
-      max-height: 92vh;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      animation: slideUp .25s ease;
-    }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-
-    .sheet-handle {
-      width: 36px; height: 4px;
-      background: var(--line);
-      border-radius: 2px;
-      margin: 12px auto 0;
-    }
-    .sheet-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 16px 20px 12px;
-      border-bottom: 1px solid var(--line);
-    }
-    .sheet-title { font-size: 17px; font-weight: 700; }
-    .btn-close {
-      width: 30px; height: 30px;
-      border-radius: 50%;
-      background: var(--bg);
-      font-size: 16px;
-      display: flex; align-items: center; justify-content: center;
-      color: var(--mid);
-    }
-
-    /* ── DETAIL ── */
-    .detail-photos {
-      width: 100%;
-      overflow-x: auto;
-      display: flex;
-      gap: 0;
-      scrollbar-width: none;
-    }
-    .detail-photos::-webkit-scrollbar { display: none; }
-    .detail-photo {
-      flex-shrink: 0;
-      width: 100%;
-      aspect-ratio: 4/3;
-      object-fit: cover;
-      background: var(--line);
-      font-size: 64px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .detail-body { padding: 20px; }
-    .detail-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .badge {
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 500;
-    }
-    .badge-cat { background: var(--blue-lt); color: var(--blue); }
-    .badge-city { background: var(--bg); color: var(--mid); border: 1px solid var(--line); }
-    .detail-title { font-size: 20px; font-weight: 700; line-height: 1.3; margin-bottom: 8px; }
-    .detail-price { font-size: 24px; font-weight: 800; color: var(--blue); margin-bottom: 16px; }
-    .detail-price.free { color: var(--green); }
-    .detail-desc { font-size: 15px; line-height: 1.65; color: var(--mid); margin-bottom: 20px; }
-    .detail-seller {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px;
-      background: var(--bg);
-      border-radius: var(--radius);
-      margin-bottom: 20px;
-    }
-    .seller-avatar {
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      background: var(--blue);
-      color: var(--white);
-      font-size: 18px; font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .seller-name { font-size: 15px; font-weight: 600; }
-    .seller-sub  { font-size: 12px; color: var(--soft); margin-top: 2px; }
-    .btn-contact {
-      width: 100%;
-      padding: 15px;
-      border-radius: var(--radius);
-      background: var(--blue);
-      color: var(--white);
-      font-size: 16px;
-      font-weight: 600;
-      text-align: center;
-      transition: opacity .15s;
-    }
-    .btn-contact:active { opacity: .85; }
-
-    /* ── FORM ── */
-    .form { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-label { font-size: 13px; font-weight: 600; color: var(--mid); }
-    .form-input, .form-textarea, .form-select {
-      border: 1.5px solid var(--line);
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 15px;
-      color: var(--dark);
-      background: var(--white);
-      outline: none;
-      transition: border-color .15s;
-      width: 100%;
-    }
-    .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--blue); }
-    .form-textarea { resize: none; min-height: 100px; line-height: 1.5; }
-    .form-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394A3B8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
-
-    /* ── PHOTO UPLOAD ── */
-    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .photo-slot {
-      aspect-ratio: 1;
-      border-radius: 10px;
-      border: 1.5px dashed var(--line);
-      background: var(--bg);
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      font-size: 24px; color: var(--soft);
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      transition: border-color .15s;
-    }
-    .photo-slot:active { border-color: var(--blue); }
-    .photo-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .photo-slot .remove-photo {
-      position: absolute; top: 4px; right: 4px;
-      width: 22px; height: 22px;
-      border-radius: 50%;
-      background: rgba(15,23,42,.6);
-      color: white; font-size: 12px;
-      display: flex; align-items: center; justify-content: center;
-      z-index: 10;
-    }
-    .photo-hint { font-size: 11px; color: var(--soft); margin-top: 4px; }
-
-    .btn-submit {
-      width: 100%;
-      padding: 15px;
-      border-radius: var(--radius);
-      background: var(--blue);
-      color: var(--white);
-      font-size: 16px;
-      font-weight: 600;
-      transition: opacity .15s;
-    }
-    .btn-submit:active { opacity: .85; }
-    .btn-submit:disabled { opacity: .5; cursor: not-allowed; }
-
-    /* ── PRICE ROW ── */
-    .price-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); }
-    .toggle-label { font-size: 14px; color: var(--dark); }
-    .toggle {
-      position: relative; width: 44px; height: 24px;
-    }
-    .toggle input { opacity: 0; width: 0; height: 0; }
-    .toggle-slider {
-      position: absolute; inset: 0;
-      background: var(--line); border-radius: 12px;
-      transition: background .2s;
-      cursor: pointer;
-    }
-    .toggle-slider::before {
-      content: ''; position: absolute;
-      width: 18px; height: 18px;
-      left: 3px; top: 3px;
-      background: white; border-radius: 50%;
-      transition: transform .2s;
-      box-shadow: 0 1px 3px rgba(0,0,0,.2);
-    }
-    .toggle input:checked + .toggle-slider { background: var(--blue); }
-    .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
-
-    /* ── TOAST ── */
-    .toast {
-      position: fixed;
-      bottom: 90px; left: 50%; transform: translateX(-50%);
-      background: var(--dark);
-      color: white;
-      padding: 10px 20px;
-      border-radius: 20px;
-      font-size: 14px;
-      font-weight: 500;
-      z-index: 999;
-      animation: toastIn .3s ease;
-      white-space: nowrap;
-    }
-    @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
-
-    /* ── LOADING ── */
-    .loading { display: flex; align-items: center; justify-content: center; padding: 60px; }
-    .spinner { width: 32px; height: 32px; border: 3px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ── PROFILE ── */
-    .profile-header { padding: 24px 20px; text-align: center; border-bottom: 1px solid var(--line); background: var(--white); }
-    .profile-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--blue); color: white; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
-    .profile-name { font-size: 20px; font-weight: 700; }
-    .profile-sub { font-size: 13px; color: var(--soft); margin-top: 4px; }
-    .profile-stats { display: flex; divide: var(--line); border-top: 1px solid var(--line); }
-    .stat { flex: 1; text-align: center; padding: 16px 0; border-right: 1px solid var(--line); }
-    .stat:last-child { border-right: none; }
-    .stat-val { font-size: 22px; font-weight: 800; color: var(--blue); }
-    .stat-lbl { font-size: 11px; color: var(--soft); margin-top: 2px; }
-    .my-listing {
-      display: flex; align-items: center; gap: 12px;
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--line);
-      background: var(--white);
-      cursor: pointer;
-    }
-    .my-listing-img {
-      width: 56px; height: 56px; border-radius: 8px;
-      background: var(--line); object-fit: cover;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 24px; flex-shrink: 0;
-    }
-    .my-listing-body { flex: 1; min-width: 0; }
-    .my-listing-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .my-listing-price { font-size: 13px; color: var(--blue); font-weight: 600; margin-top: 2px; }
-    .status-badge {
-      padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
-    }
-    .status-active   { background: #DCFCE7; color: var(--green); }
-    .status-pending  { background: #FEF9C3; color: #92400E; }
-    .status-rejected { background: #FEE2E2; color: var(--red); }
-  </style>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport" />
+    <title>UA Costa Market</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container": "#e5efff",
+                        "surface-tint": "#0053db",
+                        "inverse-on-surface": "#e9f1ff",
+                        "glass-bg-light": "rgba(255, 255, 255, 0.7)",
+                        "primary-container": "#2563eb",
+                        "tertiary-fixed-dim": "#bcc7de",
+                        "price-tag": "#2563EB",
+                        "outline-variant": "#c3c6d7",
+                        "on-secondary-container": "#6f5100",
+                        "on-secondary-fixed": "#261a00",
+                        "surface-container-highest": "#d4e4fa",
+                        "secondary-fixed": "#ffdf9f",
+                        "on-surface": "#0d1c2d",
+                        "on-surface-variant": "#434655",
+                        "tertiary-fixed": "#d8e3fb",
+                        "on-primary-container": "#eeefff",
+                        "error-container": "#ffdad6",
+                        "tertiary-container": "#636e83",
+                        "primary-fixed": "#dbe1ff",
+                        "on-tertiary-fixed-variant": "#3c475a",
+                        "on-primary": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-container-low": "#eef4ff",
+                        "on-primary-fixed": "#00174b",
+                        "inverse-surface": "#233143",
+                        "surface-dim": "#ccdbf2",
+                        "on-secondary": "#ffffff",
+                        "inverse-primary": "#b4c5ff",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#ffc329",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "on-background": "#0d1c2d",
+                        "surface-variant": "#d4e4fa",
+                        "surface-bright": "#f8f9ff",
+                        "success-green": "#10B981",
+                        "glass-bg-dark": "rgba(15, 23, 42, 0.8)",
+                        "surface-container-high": "#dbe9ff",
+                        "tertiary": "#4b566a",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "surface-container-lowest": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "outline": "#737686",
+                        "on-tertiary-fixed": "#111c2d",
+                        "on-secondary-fixed-variant": "#5c4300",
+                        "secondary": "#795900"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.25rem",
+                        lg: "0.5rem",
+                        xl: "0.75rem",
+                        "2xl": "1rem",
+                        "3xl": "1.5rem",
+                        full: "9999px"
+                    },
+                    spacing: {
+                        "stack-lg": "24px",
+                        "section-gap": "32px",
+                        "stack-md": "16px",
+                        "gutter": "12px",
+                        "container-margin": "16px",
+                        "stack-sm": "8px"
+                    },
+                    fontFamily: {
+                        "headline-lg": ["Hanken Grotesk"],
+                        "price-tag": ["Hanken Grotesk"],
+                        "label-sm": ["Inter"],
+                        "title-md": ["Inter"],
+                        "display-lg": ["Hanken Grotesk"],
+                        "headline-lg-mobile": ["Hanken Grotesk"],
+                        "body-md": ["Inter"]
+                    },
+                    fontSize: {
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "price-tag": ["18px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "800" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "title-md": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+                        "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8f9ff;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding-bottom: 80px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .transition-card {
+            transition: all 0.2s ease;
+        }
+        .transition-card:active {
+            transform: scale(0.98);
+        }
+        /* Стилі для фото в картках */
+        .listing-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        .group:hover .listing-image {
+            transform: scale(1.05);
+        }
+        /* Стилі для скролу категорій */
+        .category-chip {
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        .category-chip.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        /* Анімація появи карток */
+        .card-enter {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        .card-enter.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.4s ease;
+        }
+        /* FAB анімація */
+        .fab {
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+        }
+        .fab:active {
+            transform: scale(0.9);
+        }
+        /* Модальне вікно */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: #fff;
+            border-radius: 24px;
+            max-width: 440px;
+            width: 100%;
+            padding: 24px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        }
+        .modal-content input,
+        .modal-content textarea,
+        .modal-content select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.2s;
+            background: #f8fafc;
+        }
+        .modal-content input:focus,
+        .modal-content textarea:focus,
+        .modal-content select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .modal-content textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .modal-content label {
+            font-weight: 600;
+            font-size: 14px;
+            display: block;
+            margin: 12px 0 4px;
+            color: #0d1c2d;
+        }
+        .photo-preview {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 8px 0;
+        }
+        .photo-preview img {
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        /* Toast повідомлення */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0d1c2d;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            z-index: 2000;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        /* Скелетон завантаження */
+        .skeleton {
+            background: linear-gradient(90deg, #eef4ff 25%, #dbe9ff 50%, #eef4ff 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 12px;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
 </head>
 <body>
-<div id="app">
-  <div class="header">
-    <div class="header-logo">🇺🇦</div>
-    <div style="flex:1">
-      <div class="header-title">UA Costa Market</div>
-      <div class="header-sub">Коста дель Соль</div>
-    </div>
-    <button class="btn-icon" onclick="showView('profile')" title="Профіль">👤</button>
-  </div>
 
-  <!-- VIEWS -->
-  <div id="view-catalog" class="scroll" style="display:flex;flex-direction:column">
-    <div class="search-wrap">
-      <div class="search-box">
-        <span>🔍</span>
-        <input id="search-input" type="text" placeholder="Пошук оголошень..." oninput="onSearch(this.value)" />
-        <button onclick="clearSearch()" id="search-clear" style="display:none;color:var(--soft);font-size:18px">✕</button>
-      </div>
-    </div>
-    <div class="filters" id="filters-bar"></div>
-    <div id="grid-container" class="grid"></div>
-    <div style="height:80px"></div>
-  </div>
-
-  <div id="view-profile" class="scroll" style="display:none"></div>
-</div>
-
-<!-- FAB -->
-<button class="fab" onclick="openNewListing()" title="Подати оголошення">＋</button>
-
-<!-- MODALS -->
-<div id="modal-detail" style="display:none"></div>
-<div id="modal-form"   style="display:none"></div>
-<div id="modal-toast"  style="display:none"></div>
-
-<script>
-// ── CONFIG ──────────────────────────────────────────────────────────────
-const SUPABASE_URL = '__SUPABASE_URL__';
-const SUPABASE_KEY = '__SUPABASE_KEY__';
-const BOT_USERNAME = '__BOT_USERNAME__';
-
-const HEADERS = {
-  'apikey': SUPABASE_KEY,
-  'Authorization': `Bearer ${SUPABASE_KEY}`,
-  'Content-Type': 'application/json',
-  'Prefer': 'return=representation'
-};
-
-// ── TELEGRAM ─────────────────────────────────────────────────────────────
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-const tgUser = tg?.initDataUnsafe?.user || null;
-
-// ── STATE ────────────────────────────────────────────────────────────────
-let state = {
-  listings: [],
-  filtered: [],
-  categories: [],
-  cities: [],
-  activeCategory: 'all',
-  searchQuery: '',
-  currentView: 'catalog',
-  myListings: []
-};
-
-// ── API ──────────────────────────────────────────────────────────────────
-async function api(path, opts = {}) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: HEADERS, ...opts
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`API ${res.status}: ${err}`);
-  }
-  const text = await res.text();
-  return text ? JSON.parse(text) : null;
-}
-
-// ── INIT ─────────────────────────────────────────────────────────────────
-async function init() {
-  showGrid('<div class="loading"><div class="spinner"></div></div>');
-  try {
-    const [cats, cities, listings] = await Promise.all([
-      api('categories?select=id,slug,name_ua,emoji&active=eq.true&order=sort_order'),
-      api('cities?select=id,name_ua&active=eq.true'),
-      api('listings?select=id,title,description,price,is_free,is_negotiable,photos,created_at,categories(name_ua,emoji),cities(name_ua),users(first_name,username)&status=eq.active&order=created_at.desc&limit=100')
-    ]);
-    state.categories = cats;
-    state.cities     = cities;
-    state.listings   = listings || [];
-    state.filtered   = state.listings;
-    renderFilters();
-    renderGrid();
-    if (tgUser) syncUser();
-  } catch(e) {
-    showGrid(`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Помилка завантаження</div><div class="empty-sub">${e.message}</div></div>`);
-  }
-}
-
-// ── SYNC USER ────────────────────────────────────────────────────────────
-async function syncUser() {
-  try {
-    await api('users', {
-      method: 'POST',
-      headers: { ...HEADERS, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({
-        id: tgUser.id,
-        username: tgUser.username || null,
-        first_name: tgUser.first_name || '',
-        last_name: tgUser.last_name || null
-      })
-    });
-  } catch(e) { /* silent */ }
-}
-
-// ── FILTERS ──────────────────────────────────────────────────────────────
-function renderFilters() {
-  const bar = document.getElementById('filters-bar');
-  const all = [{ slug: 'all', name_ua: '🌐 Всі' }, ...state.categories.map(c => ({ slug: c.slug, name_ua: (c.emoji || '') + ' ' + c.name_ua }))];
-  bar.innerHTML = all.map(c => `
-    <button class="chip ${c.slug === state.activeCategory ? 'active' : ''}"
-            onclick="setCategory('${c.slug}')">${c.name_ua}</button>
-  `).join('');
-}
-
-function setCategory(slug) {
-  state.activeCategory = slug;
-  applyFilters();
-  renderFilters();
-}
-
-function onSearch(val) {
-  state.searchQuery = val.trim().toLowerCase();
-  document.getElementById('search-clear').style.display = val ? 'block' : 'none';
-  applyFilters();
-}
-
-function clearSearch() {
-  document.getElementById('search-input').value = '';
-  onSearch('');
-}
-
-function applyFilters() {
-  let list = state.listings;
-  if (state.activeCategory !== 'all') {
-    list = list.filter(l => l.categories?.slug === state.activeCategory ||
-      state.categories.find(c => c.slug === state.activeCategory)?.name_ua === l.categories?.name_ua);
-  }
-  if (state.searchQuery) {
-    list = list.filter(l =>
-      l.title?.toLowerCase().includes(state.searchQuery) ||
-      l.description?.toLowerCase().includes(state.searchQuery)
-    );
-  }
-  state.filtered = list;
-  renderGrid();
-}
-
-// ── GRID ─────────────────────────────────────────────────────────────────
-function priceText(l) {
-  if (l.is_free) return 'Безкоштовно';
-  if (l.is_negotiable) return 'Договірна';
-  return l.price ? `${Number(l.price).toFixed(0)} €` : '—';
-}
-
-function cardImg(l) {
-  const photos = l.photos || [];
-  if (photos.length) return `<img src="https://api.telegram.org/file/bot${BOT_USERNAME}/${photos[0]}" alt="" class="card-img" onerror="this.outerHTML='<div class=\\'card-img\\'>${l.categories?.emoji || '📦'}</div>'" />`;
-  return `<div class="card-img">${l.categories?.emoji || '📦'}</div>`;
-}
-
-function renderGrid() {
-  const list = state.filtered;
-  if (!list.length) {
-    showGrid(`<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">Нічого не знайдено</div><div class="empty-sub">Спробуйте змінити фільтр або пошуковий запит</div></div>`);
-    return;
-  }
-  const html = `<div class="grid">${list.map((l,i) => `
-    <div class="card" onclick="openDetail(${i})">
-      ${cardImg(l)}
-      <div class="card-body">
-        <div class="card-cat">${l.categories?.name_ua || ''}</div>
-        <div class="card-title">${esc(l.title)}</div>
-        <div class="card-price${l.is_free ? ' free' : ''}">${priceText(l)}</div>
-        <div class="card-city">📍 ${l.cities?.name_ua || ''}</div>
-      </div>
-    </div>
-  `).join('')}</div><div style="height:80px"></div>`;
-  document.getElementById('view-catalog').innerHTML =
-    document.getElementById('view-catalog').querySelector('.search-wrap').outerHTML +
-    document.getElementById('view-catalog').querySelector('.filters').outerHTML +
-    html;
-  // Re-bind
-  document.getElementById('search-input').oninput = e => onSearch(e.target.value);
-  document.getElementById('search-input').value = state.searchQuery;
-}
-
-function showGrid(html) {
-  const cat = document.getElementById('view-catalog');
-  const sw = cat.querySelector('.search-wrap');
-  const fb = cat.querySelector('#filters-bar');
-  cat.innerHTML = (sw?.outerHTML || '') + (fb?.outerHTML || '') + html;
-}
-
-// ── DETAIL ───────────────────────────────────────────────────────────────
-function openDetail(idx) {
-  const l = state.filtered[idx];
-  if (!l) return;
-  const photos = l.photos || [];
-  const user = l.users || {};
-  const initials = (user.first_name || '?')[0].toUpperCase();
-  const seller = user.username ? `@${user.username}` : user.first_name || 'Продавець';
-  const contactUrl = user.username
-    ? `https://t.me/${user.username}`
-    : `https://t.me/${BOT_USERNAME}`;
-
-  const photoHtml = photos.length
-    ? `<div class="detail-photos">${photos.map(p => `<img class="detail-photo" src="https://api.telegram.org/file/bot${BOT_USERNAME}/${p}" alt="" onerror="this.style.display='none'" />`).join('')}</div>`
-    : `<div class="detail-photo">${l.categories?.emoji || '📦'}</div>`;
-
-  document.getElementById('modal-detail').innerHTML = `
-    <div class="overlay" onclick="if(event.target===this)closeDetail()">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-header">
-          <span class="sheet-title">Оголошення</span>
-          <button class="btn-close" onclick="closeDetail()">✕</button>
+    <!-- ===== HEADER ===== -->
+    <header class="glass-header fixed top-0 w-full z-50 shadow-sm flex items-center justify-between px-container-margin h-16">
+        <div class="flex items-center gap-3">
+            <button id="menuBtn" class="material-symbols-outlined text-primary hover:opacity-80 transition-opacity active:scale-95 transition-transform text-2xl">menu</button>
+            <h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-primary tracking-tight">🇺🇦 UA Costa Market</h1>
         </div>
-        ${photoHtml}
-        <div class="detail-body">
-          <div class="detail-badges">
-            <span class="badge badge-cat">${l.categories?.emoji || ''} ${l.categories?.name_ua || ''}</span>
-            <span class="badge badge-city">📍 ${l.cities?.name_ua || ''}</span>
-          </div>
-          <div class="detail-title">${esc(l.title)}</div>
-          <div class="detail-price${l.is_free ? ' free' : ''}">${priceText(l)}</div>
-          <div class="detail-desc">${esc(l.description || '').replace(/\n/g,'<br>')}</div>
-          <div class="detail-seller">
-            <div class="seller-avatar">${initials}</div>
-            <div>
-              <div class="seller-name">${esc(seller)}</div>
-              <div class="seller-sub">Продавець</div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-on-surface-variant font-medium hidden sm:block">Коста дель Соль</span>
+            <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary-container hover:opacity-80 transition-opacity active:scale-95 transition-transform cursor-pointer bg-primary-container flex items-center justify-center text-on-primary font-bold text-sm">
+                <span id="userInitial">U</span>
             </div>
-          </div>
-          <button class="btn-contact" onclick="contactSeller('${contactUrl}')">
-            💬 Написати продавцю
-          </button>
         </div>
-      </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="pt-20 pb-8 px-container-margin max-w-[1440px] mx-auto">
+
+        <!-- Search & Filter -->
+        <section class="mb-stack-md">
+            <div class="flex gap-2">
+                <div class="relative flex-grow">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                    <input id="searchInput" class="w-full h-12 pl-10 pr-4 rounded-xl border-none bg-surface-container-low text-on-surface placeholder-outline focus:ring-2 focus:ring-primary-container transition-all" placeholder="Пошук оголошень..." type="text" />
+                </div>
+                <button id="filterToggle" class="w-12 h-12 flex items-center justify-center rounded-xl bg-surface-container text-primary hover:bg-surface-container-high transition-colors active:scale-95">
+                    <span class="material-symbols-outlined">tune</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Categories -->
+        <section class="mb-stack-lg overflow-x-auto hide-scrollbar -mx-container-margin px-container-margin">
+            <div id="categoriesContainer" class="flex gap-stack-sm pb-1">
+                <!-- Категорії будуть додані через JS -->
+            </div>
+        </section>
+
+        <!-- Catalog Grid -->
+        <section id="listingsContainer" class="grid grid-cols-2 gap-gutter">
+            <!-- Картки будуть додані через JS -->
+        </section>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-12">
+            <span class="material-symbols-outlined text-5xl text-outline mb-4 block">inbox</span>
+            <h3 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-2">Нічого не знайдено</h3>
+            <p class="text-on-surface-variant">Спробуйте змінити фільтри або додайте нове оголошення</p>
+        </div>
+    </main>
+
+    <!-- ===== FAB (Add Button) ===== -->
+    <button id="fabAdd" class="fab fixed bottom-28 right-6 w-14 h-14 bg-gradient-to-br from-primary to-primary-container text-white rounded-2xl shadow-xl flex items-center justify-center active:scale-90 transition-transform z-50">
+        <span class="material-symbols-outlined text-3xl">add</span>
+    </button>
+
+    <!-- ===== BOTTOM NAVIGATION ===== -->
+    <nav class="glass-nav fixed bottom-0 w-full z-50 rounded-t-xl border-t border-white/20 shadow-[0_-4px_12px_rgba(0,83,219,0.08)] flex justify-around items-center h-20 px-4 pb-safe">
+        <button class="nav-item flex flex-col items-center gap-1 text-primary font-bold active:scale-90 transition-transform duration-200" data-tab="market">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">storefront</span>
+            <span class="font-label-sm text-label-sm">Market</span>
+        </button>
+        <button class="nav-item flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary active:scale-90 transition-transform duration-200" data-tab="search">
+            <span class="material-symbols-outlined">search</span>
+            <span class="font-label-sm text-label-sm">Search</span>
+        </button>
+        <button class="nav-item flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary active:scale-90 transition-transform duration-200" data-tab="saved">
+            <span class="material-symbols-outlined">favorite</span>
+            <span class="font-label-sm text-label-sm">Saved</span>
+        </button>
+        <button class="nav-item flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary active:scale-90 transition-transform duration-200" data-tab="profile">
+            <span class="material-symbols-outlined">person</span>
+            <span class="font-label-sm text-label-sm">Profile</span>
+        </button>
+    </nav>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="toast"></div>
+
+    <!-- ===== MODAL ===== -->
+    <div id="listingModal" class="modal modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-headline-lg-mobile text-headline-lg-mobile">📢 Нове оголошення</h2>
+                <button id="closeModalBtn" class="text-on-surface-variant hover:text-on-surface text-2xl p-1">&times;</button>
+            </div>
+            <form id="listingForm">
+                <label>Категорія</label>
+                <select id="formCategory" required></select>
+
+                <label>Місто</label>
+                <select id="formCity" required></select>
+
+                <label>Заголовок</label>
+                <input type="text" id="formTitle" placeholder="Наприклад: Продам диван" required />
+
+                <label>Опис</label>
+                <textarea id="formDesc" placeholder="Детальний опис..."></textarea>
+
+                <label>Ціна (€)</label>
+                <input type="text" id="formPrice" placeholder="50 або 'договірна' або 0" />
+
+                <label>Фото (до 5)</label>
+                <div class="photo-upload">
+                    <input type="file" id="formPhotos" accept="image/*" multiple class="w-full p-2 border rounded-xl" />
+                </div>
+                <div class="photo-preview" id="photoPreview"></div>
+
+                <button type="submit" class="w-full bg-primary text-on-primary py-3 rounded-xl font-bold mt-4 hover:shadow-lg transition-all active:scale-98">
+                    ✅ Опублікувати
+                </button>
+            </form>
+        </div>
     </div>
-  `;
-  document.getElementById('modal-detail').style.display = 'block';
-}
 
-function closeDetail() {
-  document.getElementById('modal-detail').style.display = 'none';
-}
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+        // =========================================
+        // КОНФІГУРАЦІЯ
+        // =========================================
+        const SUPABASE_URL = 'https://fjrkoxmakmolsisdjwka.supabase.co';
+        const SUPABASE_KEY =
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqcmtveG1ha21vbHNpc2Rqd2thIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0OTg2NzcsImV4cCI6MjA5NzA3NDY3N30.UBDt1R995bfMpjoiFNK_WZBzTuU4xv-CHYfAqfyGrdw';
+        const BOT_USERNAME = 'MercadoFrostBot';
+        const TELEGRAM_ID = 8425421284;
 
-function contactSeller(url) {
-  if (tg) tg.openTelegramLink(url);
-  else window.open(url, '_blank');
-}
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-// ── NEW LISTING FORM ──────────────────────────────────────────────────────
-let formPhotos = [];
+        // =========================================
+        // ГЛОБАЛЬНІ ЗМІННІ
+        // =========================================
+        let allListings = [];
+        let categories = [];
+        let cities = [];
+        let currentFilter = 'all';
 
-function openNewListing() {
-  if (!tgUser) { showToast('⚠️ Відкрийте через Telegram бот'); return; }
-  formPhotos = [];
+        // =========================================
+        // DOM ЕЛЕМЕНТИ
+        // =========================================
+        const listingsContainer = document.getElementById('listingsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+        const categoriesContainer = document.getElementById('categoriesContainer');
+        const modal = document.getElementById('listingModal');
+        const toast = document.getElementById('toast');
 
-  const catsOpts = state.categories.map(c => `<option value="${c.id}">${c.emoji || ''} ${c.name_ua}</option>`).join('');
-  const cityOpts = state.cities.map(c => `<option value="${c.id}">${c.name_ua}</option>`).join('');
-
-  document.getElementById('modal-form').innerHTML = `
-    <div class="overlay" onclick="if(event.target===this)closeForm()">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-header">
-          <span class="sheet-title">Нове оголошення</span>
-          <button class="btn-close" onclick="closeForm()">✕</button>
-        </div>
-        <div class="form">
-          <div class="form-group">
-            <label class="form-label">Категорія *</label>
-            <select class="form-select" id="f-cat">${catsOpts}</select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Місто *</label>
-            <select class="form-select" id="f-city">${cityOpts}</select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Заголовок *</label>
-            <input class="form-input" id="f-title" type="text" maxlength="100" placeholder="Коротка назва" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Опис</label>
-            <textarea class="form-textarea" id="f-desc" placeholder="Детальний опис, стан, умови..."></textarea>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Ціна (€)</label>
-            <input class="form-input" id="f-price" type="number" min="0" placeholder="0" />
-            <div class="toggle-row">
-              <span class="toggle-label">Безкоштовно</span>
-              <label class="toggle"><input type="checkbox" id="f-free" onchange="toggleFree(this)"><span class="toggle-slider"></span></label>
-            </div>
-            <div class="toggle-row">
-              <span class="toggle-label">Ціна договірна</span>
-              <label class="toggle"><input type="checkbox" id="f-neg"><span class="toggle-slider"></span></label>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Фото (до 3 безкоштовно)</label>
-            <div class="photo-grid" id="photo-grid">
-              <div class="photo-slot" onclick="addPhoto(0)">＋<span class="photo-hint">Фото</span></div>
-              <div class="photo-slot" onclick="addPhoto(1)">＋<span class="photo-hint">Фото</span></div>
-              <div class="photo-slot" onclick="addPhoto(2)">＋<span class="photo-hint">Фото</span></div>
-            </div>
-            <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="onPhotoSelected(this)" />
-          </div>
-          <button class="btn-submit" onclick="submitListing()">📤 Подати оголошення</button>
-          <div style="height:20px"></div>
-        </div>
-      </div>
-    </div>
-  `;
-  document.getElementById('modal-form').style.display = 'block';
-}
-
-function toggleFree(el) {
-  const priceInput = document.getElementById('f-price');
-  if (priceInput) priceInput.disabled = el.checked;
-}
-
-let _photoSlotIdx = 0;
-function addPhoto(idx) {
-  _photoSlotIdx = idx;
-  document.getElementById('photo-input').click();
-}
-
-function onPhotoSelected(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    formPhotos[_photoSlotIdx] = { file, dataUrl: e.target.result };
-    renderPhotoGrid();
-  };
-  reader.readAsDataURL(file);
-  input.value = '';
-}
-
-function renderPhotoGrid() {
-  const grid = document.getElementById('photo-grid');
-  if (!grid) return;
-  grid.innerHTML = [0,1,2].map(i => {
-    if (formPhotos[i]) {
-      return `<div class="photo-slot">
-        <img src="${formPhotos[i].dataUrl}" />
-        <button class="remove-photo" onclick="removePhoto(${i})">✕</button>
-      </div>`;
-    }
-    return `<div class="photo-slot" onclick="addPhoto(${i})">＋<span class="photo-hint">Фото</span></div>`;
-  }).join('');
-}
-
-function removePhoto(idx) {
-  formPhotos[idx] = null;
-  renderPhotoGrid();
-}
-
-async function submitListing() {
-  const title = document.getElementById('f-title')?.value?.trim();
-  const catId = document.getElementById('f-cat')?.value;
-  const cityId = document.getElementById('f-city')?.value;
-
-  if (!title) { showToast('⚠️ Введіть заголовок'); return; }
-  if (!catId)  { showToast('⚠️ Оберіть категорію'); return; }
-
-  const btn = document.querySelector('.btn-submit');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Відправка...'; }
-
-  try {
-    const desc    = document.getElementById('f-desc')?.value?.trim() || '';
-    const price   = parseFloat(document.getElementById('f-price')?.value) || 0;
-    const isFree  = document.getElementById('f-free')?.checked || false;
-    const isNeg   = document.getElementById('f-neg')?.checked || false;
-
-    // Upload photos via Supabase Storage
-    const photoUrls = [];
-    for (const p of formPhotos.filter(Boolean)) {
-      try {
-        const ext  = p.file.name.split('.').pop();
-        const name = `${tgUser.id}_${Date.now()}.${ext}`;
-        const res  = await fetch(`${SUPABASE_URL}/storage/v1/object/listings/${name}`, {
-          method: 'POST',
-          headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Content-Type': p.file.type },
-          body: p.file
-        });
-        if (res.ok) {
-          photoUrls.push(`${SUPABASE_URL}/storage/v1/object/public/listings/${name}`);
+        // =========================================
+        // ДОПОМІЖНІ ФУНКЦІЇ
+        // =========================================
+        function showToast(msg, isError = false) {
+            toast.textContent = msg;
+            toast.style.background = isError ? '#ba1a1a' : '#0d1c2d';
+            toast.classList.add('show');
+            clearTimeout(toast._hide);
+            toast._hide = setTimeout(() => toast.classList.remove('show'), 3000);
         }
-      } catch(e) { /* skip failed photo */ }
-    }
 
-    await api('listings', {
-      method: 'POST',
-      headers: { ...HEADERS, 'Prefer': 'return=minimal' },
-      body: JSON.stringify({
-        user_id: tgUser.id,
-        category_id: parseInt(catId),
-        city_id: parseInt(cityId),
-        title,
-        description: desc,
-        price,
-        is_free: isFree,
-        is_negotiable: isNeg,
-        photos: photoUrls,
-        status: 'pending'
-      })
-    });
+        function getInitials(name) {
+            if (!name) return 'U';
+            return name.charAt(0).toUpperCase();
+        }
 
-    closeForm();
-    showToast('✅ Оголошення подано на модерацію!');
-  } catch(e) {
-    showToast('❌ Помилка: ' + e.message);
-    if (btn) { btn.disabled = false; btn.textContent = '📤 Подати оголошення'; }
-  }
-}
+        function formatPrice(listing) {
+            if (listing.is_free) return 'Безкоштовно 🎁';
+            if (listing.is_negotiable) return 'Договірна 🤝';
+            return `€${Number(listing.price).toFixed(0)}`;
+        }
 
-function closeForm() {
-  document.getElementById('modal-form').style.display = 'none';
-  formPhotos = [];
-}
+        // =========================================
+        // ЗАВАНТАЖЕННЯ ДАНИХ
+        // =========================================
+        async function loadData() {
+            try {
+                // Категорії
+                const { data: catData } = await supabase
+                    .from('categories')
+                    .select('id, name_ua, emoji, slug')
+                    .eq('active', true)
+                    .order('sort_order');
+                categories = catData || [];
 
-// ── PROFILE ──────────────────────────────────────────────────────────────
-async function showView(name) {
-  if (name === 'profile') {
-    if (!tgUser) { showToast('⚠️ Відкрийте через Telegram'); return; }
-    document.getElementById('view-catalog').style.display = 'none';
-    const view = document.getElementById('view-profile');
-    view.style.display = 'flex';
-    view.style.flexDirection = 'column';
-    view.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+                // Міста
+                const { data: cityData } = await supabase
+                    .from('cities')
+                    .select('id, name_ua')
+                    .eq('active', true);
+                cities = cityData || [];
 
-    try {
-      const myListings = await api(`listings?user_id=eq.${tgUser.id}&select=id,title,price,is_free,is_negotiable,photos,status,categories(emoji)&order=created_at.desc`);
-      const initials = (tgUser.first_name || '?')[0].toUpperCase();
-      const active  = myListings.filter(l => l.status === 'active').length;
-      const pending = myListings.filter(l => l.status === 'pending').length;
+                // Оголошення
+                await loadListings();
 
-      const statusLabel = { active: 'Активне', pending: 'На модерації', rejected: 'Відхилено' };
-      const statusClass = { active: 'status-active', pending: 'status-pending', rejected: 'status-rejected' };
+                // Відобразити категорії
+                renderCategories();
+                populateFormFields();
 
-      view.innerHTML = `
-        <div class="header">
-          <button class="btn-icon" onclick="backToCatalog()">←</button>
-          <div style="flex:1;text-align:center;font-size:16px;font-weight:700">Мій профіль</div>
-          <div style="width:36px"></div>
+                // Оновити ініціали
+                document.getElementById('userInitial').textContent = getInitials('Користувач');
+
+            } catch (e) {
+                console.error('Помилка завантаження:', e);
+                showToast('⚠️ Помилка завантаження даних', true);
+            }
+        }
+
+        async function loadListings() {
+            const { data, error } = await supabase
+                .from('listings')
+                .select(`
+                    id, title, description, price, is_free, is_negotiable,
+                    photos, status, created_at,
+                    categories!inner(name_ua, emoji),
+                    cities!inner(name_ua),
+                    users!inner(first_name, username)
+                `)
+                .eq('status', 'active')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Помилка:', error);
+                allListings = [];
+            } else {
+                allListings = data || [];
+            }
+            renderListings();
+        }
+
+        // =========================================
+        // РЕНДЕРИНГ КАТЕГОРІЙ
+        // =========================================
+        function renderCategories() {
+            let html = `
+                <button class="category-chip active px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm whitespace-nowrap shadow-md" data-category="all">
+                    Всі
+                </button>
+            `;
+            categories.forEach(c => {
+                html += `
+                    <button class="category-chip px-5 py-2.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap hover:bg-surface-container-high transition-colors" data-category="${c.id}">
+                        ${c.emoji || ''} ${c.name_ua}
+                    </button>
+                `;
+            });
+            categoriesContainer.innerHTML = html;
+
+            // Обробка кліків по категоріях
+            document.querySelectorAll('.category-chip').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.category-chip').forEach(b => {
+                        b.classList.remove('active', 'bg-primary', 'text-on-primary', 'shadow-md');
+                        b.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+                    });
+                    this.classList.add('active', 'bg-primary', 'text-on-primary', 'shadow-md');
+                    this.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+
+                    currentFilter = this.dataset.category;
+                    renderListings();
+                });
+            });
+        }
+
+        // =========================================
+        // РЕНДЕРИНГ ОГОЛОШЕНЬ
+        // =========================================
+        function renderListings() {
+            const search = searchInput.value.toLowerCase();
+            const catId = currentFilter;
+
+            let filtered = allListings.filter(l => {
+                if (catId !== 'all' && l.category_id != catId) return false;
+                if (search && !l.title.toLowerCase().includes(search) &&
+                    !(l.description || '').toLowerCase().includes(search)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                listingsContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            listingsContainer.innerHTML = filtered.map((l, index) => {
+                const cat = l.categories || {};
+                const city = l.cities || {};
+                const user = l.users || {};
+                const photos = l.photos || [];
+                const priceText = formatPrice(l);
+
+                const photoHtml = photos.length > 0 ?
+                    `<img class="listing-image" src="${photos[0]}" alt="${l.title}" loading="lazy" onerror="this.style.display='none'" />` :
+                    `<div class="w-full h-full bg-surface-container flex items-center justify-center text-4xl text-outline">${cat.emoji || '📦'}</div>`;
+
+                return `
+                    <div class="glass-card rounded-xl overflow-hidden shadow-sm transition-card group border border-white/20 card-enter" style="transition-delay: ${index * 0.05}s">
+                        <div class="aspect-square relative overflow-hidden">
+                            ${photoHtml}
+                            <span class="absolute top-2 left-2 px-2 py-1 bg-primary/80 backdrop-blur-md text-[10px] font-bold text-white rounded-md uppercase tracking-wider">${cat.name_ua || 'Без категорії'}</span>
+                        </div>
+                        <div class="p-3">
+                            <h3 class="font-title-md text-[14px] line-clamp-2 leading-tight mb-1">${l.title}</h3>
+                            <div class="flex items-center gap-1 text-on-surface-variant mb-2">
+                                <span class="material-symbols-outlined text-[14px]">location_on</span>
+                                <span class="text-[11px] font-medium">${city.name_ua || ''}</span>
+                            </div>
+                            <div class="text-primary font-price-tag text-price-tag">${priceText}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Анімація появи карток
+            requestAnimationFrame(() => {
+                document.querySelectorAll('.card-enter').forEach((el, i) => {
+                    setTimeout(() => el.classList.add('visible'), i * 50);
+                });
+            });
+        }
+
+        // =========================================
+        // ЗАПОВНЕННЯ ПОЛІВ ФОРМИ
+        // =========================================
+        function populateFormFields() {
+            const formCat = document.getElementById('formCategory');
+            formCat.innerHTML = '';
+            categories.forEach(c => {
+                formCat.innerHTML += `<option value="${c.id}">${c.emoji || ''} ${c.name_ua}</option>`;
+            });
+
+            const formCity = document.getElementById('formCity');
+            formCity.innerHTML = '';
+            cities.forEach(c => {
+                formCity.innerHTML += `<option value="${c.id}">${c.name_ua}</option>`;
+            });
+        }
+
+        // =========================================
+        // МОДАЛЬНЕ ВІКНО
+        // =========================================
+        document.getElementById('fabAdd').onclick = () => modal.classList.add('active');
+        document.getElementById('closeModalBtn').onclick = () => modal.classList.remove('active');
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('active'); };
+
+        // Попередній перегляд фото
+        document.getElementById('formPhotos').addEventListener('change', function(e) {
+            const preview = document.getElementById('photoPreview');
+            preview.innerHTML = '';
+            const files = Array.from(e.target.files);
+            files.slice(0, 5).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = document.createElement('img');
+                    img.src = ev.target.result;
+                    preview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+            if (files.length > 5) showToast('⚠️ Максимум 5 фото', true);
+        });
+
+        // =========================================
+        // ВІДПРАВЛЕННЯ ФОРМИ
+        // =========================================
+        document.getElementById('listingForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const categoryId = document.getElementById('formCategory').value;
+            const cityId = document.getElementById('formCity').value;
+            const title = document.getElementById('formTitle').value.trim();
+            const desc = document.getElementById('formDesc').value.trim();
+            const priceRaw = document.getElementById('formPrice').value.trim();
+            const files = document.getElementById('formPhotos').files;
+
+            if (!title) { showToast('⚠️ Введіть заголовок', true); return; }
+
+            let price = 0,
+                is_free = false,
+                is_negotiable = false;
+            const lower = priceRaw.toLowerCase();
+            if (lower === '0' || lower === 'безкоштовно') {
+                is_free = true;
+            } else if (lower === 'договірна' || lower === 'торг') {
+                is_negotiable = true;
+            } else {
+                const parsed = parseFloat(priceRaw.replace(',', '.').replace(/[^0-9.]/g, ''));
+                if (!isNaN(parsed) && parsed > 0) price = parsed;
+                else if (priceRaw !== '') { showToast('⚠️ Введіть коректну ціну', true); return; }
+            }
+
+            let photoUrls = [];
+            if (files && files.length > 0) {
+                for (let i = 0; i < Math.min(files.length, 5); i++) {
+                    const file = files[i];
+                    const reader = new FileReader();
+                    const url = await new Promise((resolve) => {
+                        reader.onload = (e) => resolve(e.target.result);
+                        reader.readAsDataURL(file);
+                    });
+                    photoUrls.push(url);
+                }
+            }
+
+            try {
+                await supabase.from('users').upsert({
+                    id: TELEGRAM_ID,
+                    first_name: 'Користувач',
+                    username: 'user_' + TELEGRAM_ID,
+                });
+
+                const { error } = await supabase.from('listings').insert({
+                    user_id: TELEGRAM_ID,
+                    category_id: parseInt(categoryId),
+                    city_id: parseInt(cityId),
+                    title: title,
+                    description: desc,
+                    price: price,
+                    is_free: is_free,
+                    is_negotiable: is_negotiable,
+                    photos: photoUrls,
+                    status: 'pending'
+                });
+
+                if (error) {
+                    console.error('Помилка:', error);
+                    showToast('❌ Помилка публікації', true);
+                    return;
+                }
+
+                showToast('✅ Оголошення подано на модерацію!');
+                modal.classList.remove('active');
+                this.reset();
+                document.getElementById('photoPreview').innerHTML = '';
+                await loadListings();
+
+            } catch (e) {
+                console.error('Помилка:', e);
+                showToast('❌ Сталася помилка', true);
+            }
+        });
+
+        // =========================================
+        // ФІЛЬТРИ
+        // =========================================
+        searchInput.addEventListener('input', renderListings);
+
+        // =========================================
+        // НАВІГАЦІЯ
+        // =========================================
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.nav-item').forEach(b => {
+                    b.classList.remove('text-primary', 'font-bold');
+                    b.classList.add('text-on-surface-variant');
+                    b.querySelector('.material-symbols-outlined').style.fontVariationSettings = "'FILL' 0";
+                });
+                this.classList.add('text-primary', 'font-bold');
+                this.classList.remove('text-on-surface-variant');
+                this.querySelector('.material-symbols-outlined').style.fontVariationSettings = "'FILL' 1";
+
+                const tab = this.dataset.tab;
+                if (tab === 'profile') {
+                    showToast('👤 Профіль — в розробці');
+                } else if (tab === 'saved') {
+                    showToast('❤️ Збережені — в розробці');
+                } else if (tab === 'search') {
+                    searchInput.focus();
+                }
+            });
+        });
+
+        // =========================================
+        // ЗАПУСК
+        // =========================================
+        loadData();
+        console.log('✅ UA Costa Market WebApp завантажено!');
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport" />
+    <title>UA Costa Market</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container": "#e5efff",
+                        "surface-tint": "#0053db",
+                        "inverse-on-surface": "#e9f1ff",
+                        "glass-bg-light": "rgba(255, 255, 255, 0.7)",
+                        "primary-container": "#2563eb",
+                        "tertiary-fixed-dim": "#bcc7de",
+                        "price-tag": "#2563EB",
+                        "outline-variant": "#c3c6d7",
+                        "on-secondary-container": "#6f5100",
+                        "on-secondary-fixed": "#261a00",
+                        "surface-container-highest": "#d4e4fa",
+                        "secondary-fixed": "#ffdf9f",
+                        "on-surface": "#0d1c2d",
+                        "on-surface-variant": "#434655",
+                        "tertiary-fixed": "#d8e3fb",
+                        "on-primary-container": "#eeefff",
+                        "error-container": "#ffdad6",
+                        "tertiary-container": "#636e83",
+                        "primary-fixed": "#dbe1ff",
+                        "on-tertiary-fixed-variant": "#3c475a",
+                        "on-primary": "#ffffff",
+                        "error": "#ba1a1a",
+                        "surface-container-low": "#eef4ff",
+                        "on-primary-fixed": "#00174b",
+                        "inverse-surface": "#233143",
+                        "surface-dim": "#ccdbf2",
+                        "on-secondary": "#ffffff",
+                        "inverse-primary": "#b4c5ff",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "secondary-container": "#ffc329",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "on-background": "#0d1c2d",
+                        "surface-variant": "#d4e4fa",
+                        "surface-bright": "#f8f9ff",
+                        "success-green": "#10B981",
+                        "glass-bg-dark": "rgba(15, 23, 42, 0.8)",
+                        "surface-container-high": "#dbe9ff",
+                        "tertiary": "#4b566a",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "surface-container-lowest": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "outline": "#737686",
+                        "on-tertiary-fixed": "#111c2d",
+                        "on-secondary-fixed-variant": "#5c4300",
+                        "secondary": "#795900"
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.25rem",
+                        lg: "0.5rem",
+                        xl: "0.75rem",
+                        "2xl": "1rem",
+                        "3xl": "1.5rem",
+                        full: "9999px"
+                    },
+                    spacing: {
+                        "stack-lg": "24px",
+                        "section-gap": "32px",
+                        "stack-md": "16px",
+                        "gutter": "12px",
+                        "container-margin": "16px",
+                        "stack-sm": "8px"
+                    },
+                    fontFamily: {
+                        "headline-lg": ["Hanken Grotesk"],
+                        "price-tag": ["Hanken Grotesk"],
+                        "label-sm": ["Inter"],
+                        "title-md": ["Inter"],
+                        "display-lg": ["Hanken Grotesk"],
+                        "headline-lg-mobile": ["Hanken Grotesk"],
+                        "body-md": ["Inter"]
+                    },
+                    fontSize: {
+                        "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+                        "price-tag": ["18px", { "lineHeight": "18px", "letterSpacing": "0.01em", "fontWeight": "800" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "title-md": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+                        "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["20px", { "lineHeight": "28px", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                },
+            },
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8f9ff;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding-bottom: 80px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .transition-card {
+            transition: all 0.2s ease;
+        }
+        .transition-card:active {
+            transform: scale(0.98);
+        }
+        /* Стилі для фото в картках */
+        .listing-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        .group:hover .listing-image {
+            transform: scale(1.05);
+        }
+        /* Стилі для скролу категорій */
+        .category-chip {
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        .category-chip.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        /* Анімація появи карток */
+        .card-enter {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        .card-enter.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.4s ease;
+        }
+        /* FAB анімація */
+        .fab {
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+        }
+        .fab:active {
+            transform: scale(0.9);
+        }
+        /* Модальне вікно */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: #fff;
+            border-radius: 24px;
+            max-width: 440px;
+            width: 100%;
+            padding: 24px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        }
+        .modal-content input,
+        .modal-content textarea,
+        .modal-content select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.2s;
+            background: #f8fafc;
+        }
+        .modal-content input:focus,
+        .modal-content textarea:focus,
+        .modal-content select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .modal-content textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .modal-content label {
+            font-weight: 600;
+            font-size: 14px;
+            display: block;
+            margin: 12px 0 4px;
+            color: #0d1c2d;
+        }
+        .photo-preview {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 8px 0;
+        }
+        .photo-preview img {
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        /* Toast повідомлення */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0d1c2d;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            z-index: 2000;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        /* Скелетон завантаження */
+        .skeleton {
+            background: linear-gradient(90deg, #eef4ff 25%, #dbe9ff 50%, #eef4ff 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 12px;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== HEADER ===== -->
+    <header class="glass-header fixed top-0 w-full z-50 shadow-sm flex items-center justify-between px-container-margin h-16">
+        <div class="flex items-center gap-3">
+            <button id="menuBtn" class="material-symbols-outlined text-primary hover:opacity-80 transition-opacity active:scale-95 transition-transform text-2xl">menu</button>
+            <h1 class="font-headline-lg-mobile text-headline-lg-mobile font-bold text-primary tracking-tight">🇺🇦 UA Costa Market</h1>
         </div>
-        <div class="scroll">
-          <div class="profile-header">
-            <div class="profile-avatar">${initials}</div>
-            <div class="profile-name">${esc(tgUser.first_name || '')} ${esc(tgUser.last_name || '')}</div>
-            <div class="profile-sub">${tgUser.username ? '@' + tgUser.username : ''}</div>
-          </div>
-          <div class="profile-stats">
-            <div class="stat"><div class="stat-val">${myListings.length}</div><div class="stat-lbl">Всього</div></div>
-            <div class="stat"><div class="stat-val">${active}</div><div class="stat-lbl">Активних</div></div>
-            <div class="stat"><div class="stat-val">${pending}</div><div class="stat-lbl">На перевірці</div></div>
-          </div>
-          ${myListings.length ? myListings.map(l => `
-            <div class="my-listing">
-              <div class="my-listing-img">${l.categories?.emoji || '📦'}</div>
-              <div class="my-listing-body">
-                <div class="my-listing-title">${esc(l.title)}</div>
-                <div class="my-listing-price">${priceText(l)}</div>
-              </div>
-              <span class="status-badge ${statusClass[l.status] || ''}">${statusLabel[l.status] || l.status}</span>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-on-surface-variant font-medium hidden sm:block">Коста дель Соль</span>
+            <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-primary-container hover:opacity-80 transition-opacity active:scale-95 transition-transform cursor-pointer bg-primary-container flex items-center justify-center text-on-primary font-bold text-sm">
+                <span id="userInitial">U</span>
             </div>
-          `).join('') : '<div class="empty"><div class="empty-icon">📋</div><div class="empty-title">Немає оголошень</div><div class="empty-sub">Натисніть + щоб додати перше</div></div>'}
-          <div style="height:40px"></div>
         </div>
-      `;
-    } catch(e) {
-      view.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Помилка</div><div class="empty-sub">${e.message}</div></div>`;
-    }
-  }
-}
+    </header>
 
-function backToCatalog() {
-  document.getElementById('view-profile').style.display = 'none';
-  document.getElementById('view-catalog').style.display = 'flex';
-}
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="pt-20 pb-8 px-container-margin max-w-[1440px] mx-auto">
 
-// ── TOAST ────────────────────────────────────────────────────────────────
-let _toastTimer = null;
-function showToast(msg) {
-  const el = document.getElementById('modal-toast');
-  el.innerHTML = `<div class="toast">${msg}</div>`;
-  el.style.display = 'block';
-  if (_toastTimer) clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
-}
+        <!-- Search & Filter -->
+        <section class="mb-stack-md">
+            <div class="flex gap-2">
+                <div class="relative flex-grow">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+                    <input id="searchInput" class="w-full h-12 pl-10 pr-4 rounded-xl border-none bg-surface-container-low text-on-surface placeholder-outline focus:ring-2 focus:ring-primary-container transition-all" placeholder="Пошук оголошень..." type="text" />
+                </div>
+                <button id="filterToggle" class="w-12 h-12 flex items-center justify-center rounded-xl bg-surface-container text-primary hover:bg-surface-container-high transition-colors active:scale-95">
+                    <span class="material-symbols-outlined">tune</span>
+                </button>
+            </div>
+        </section>
 
-// ── UTILS ────────────────────────────────────────────────────────────────
-function esc(s) {
-  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+        <!-- Categories -->
+        <section class="mb-stack-lg overflow-x-auto hide-scrollbar -mx-container-margin px-container-margin">
+            <div id="categoriesContainer" class="flex gap-stack-sm pb-1">
+                <!-- Категорії будуть додані через JS -->
+            </div>
+        </section>
 
-// ── START ────────────────────────────────────────────────────────────────
-init();
-</script>
+        <!-- Catalog Grid -->
+        <section id="listingsContainer" class="grid grid-cols-2 gap-gutter">
+            <!-- Картки будуть додані через JS -->
+        </section>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-12">
+            <span class="material-symbols-outlined text-5xl text-outline mb-4 block">inbox</span>
+            <h3 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface mb-2">Нічого не знайдено</h3>
+            <p class="text-on-surface-variant">Спробуйте змінити фільтри або додайте нове оголошення</p>
+        </div>
+    </main>
+
+    <!-- ===== FAB (Add Button) ===== -->
+    <button id="fabAdd" class="fab fixed bottom-28 right-6 w-14 h-14 bg-gradient-to-br from-primary to-primary-container text-white rounded-2xl shadow-xl flex items-center justify-center active:scale-90 transition-transform z-50">
+        <span class="material-symbols-outlined text-3xl">add</span>
+    </button>
+
+    <!-- ===== BOTTOM NAVIGATION ===== -->
+    <nav class="glass-nav fixed bottom-0 w-full z-50 rounded-t-xl border-t border-white/20 shadow-[0_-4px_12px_rgba(0,83,219,0.08)] flex justify-around items-center h-20 px-4 pb-safe">
+        <button class="nav-item flex flex-col items-center gap-1 text-primary font-bold active:scale-90 transition-transform duration-200" data-tab="market">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">storefront</span>
+            <span class="font-label-sm text-label-sm">Market</span>
+        </button>
+        <button class="nav-item flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary active:scale-90 transition-transform duration-200" data-tab="search">
+            <span class="material-symbols-outlined">search</span>
+            <span class="font-label-sm text-label-sm">Search</span>
+        </button>
+        <button class="nav-item flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary active:scale-90 transition-transform duration-200" data-tab="saved">
+            <span class="material-symbols-outlined">favorite</span>
+            <span class="font-label-sm text-label-sm">Saved</span>
+        </button>
+        <button class="nav-item flex flex-col items-center gap-1 text-on-surface-variant hover:text-primary active:scale-90 transition-transform duration-200" data-tab="profile">
+            <span class="material-symbols-outlined">person</span>
+            <span class="font-label-sm text-label-sm">Profile</span>
+        </button>
+    </nav>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="toast"></div>
+
+    <!-- ===== MODAL ===== -->
+    <div id="listingModal" class="modal modal-overlay">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-headline-lg-mobile text-headline-lg-mobile">📢 Нове оголошення</h2>
+                <button id="closeModalBtn" class="text-on-surface-variant hover:text-on-surface text-2xl p-1">&times;</button>
+            </div>
+            <form id="listingForm">
+                <label>Категорія</label>
+                <select id="formCategory" required></select>
+
+                <label>Місто</label>
+                <select id="formCity" required></select>
+
+                <label>Заголовок</label>
+                <input type="text" id="formTitle" placeholder="Наприклад: Продам диван" required />
+
+                <label>Опис</label>
+                <textarea id="formDesc" placeholder="Детальний опис..."></textarea>
+
+                <label>Ціна (€)</label>
+                <input type="text" id="formPrice" placeholder="50 або 'договірна' або 0" />
+
+                <label>Фото (до 5)</label>
+                <div class="photo-upload">
+                    <input type="file" id="formPhotos" accept="image/*" multiple class="w-full p-2 border rounded-xl" />
+                </div>
+                <div class="photo-preview" id="photoPreview"></div>
+
+                <button type="submit" class="w-full bg-primary text-on-primary py-3 rounded-xl font-bold mt-4 hover:shadow-lg transition-all active:scale-98">
+                    ✅ Опублікувати
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+        // =========================================
+        // КОНФІГУРАЦІЯ
+        // =========================================
+        const SUPABASE_URL = 'https://fjrkoxmakmolsisdjwka.supabase.co';
+        const SUPABASE_KEY =
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqcmtveG1ha21vbHNpc2Rqd2thIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0OTg2NzcsImV4cCI6MjA5NzA3NDY3N30.UBDt1R995bfMpjoiFNK_WZBzTuU4xv-CHYfAqfyGrdw';
+        const BOT_USERNAME = 'MercadoFrostBot';
+        const TELEGRAM_ID = 8425421284;
+
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // =========================================
+        // ГЛОБАЛЬНІ ЗМІННІ
+        // =========================================
+        let allListings = [];
+        let categories = [];
+        let cities = [];
+        let currentFilter = 'all';
+
+        // =========================================
+        // DOM ЕЛЕМЕНТИ
+        // =========================================
+        const listingsContainer = document.getElementById('listingsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+        const categoriesContainer = document.getElementById('categoriesContainer');
+        const modal = document.getElementById('listingModal');
+        const toast = document.getElementById('toast');
+
+        // =========================================
+        // ДОПОМІЖНІ ФУНКЦІЇ
+        // =========================================
+        function showToast(msg, isError = false) {
+            toast.textContent = msg;
+            toast.style.background = isError ? '#ba1a1a' : '#0d1c2d';
+            toast.classList.add('show');
+            clearTimeout(toast._hide);
+            toast._hide = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function getInitials(name) {
+            if (!name) return 'U';
+            return name.charAt(0).toUpperCase();
+        }
+
+        function formatPrice(listing) {
+            if (listing.is_free) return 'Безкоштовно 🎁';
+            if (listing.is_negotiable) return 'Договірна 🤝';
+            return `€${Number(listing.price).toFixed(0)}`;
+        }
+
+        // =========================================
+        // ЗАВАНТАЖЕННЯ ДАНИХ
+        // =========================================
+        async function loadData() {
+            try {
+                // Категорії
+                const { data: catData } = await supabase
+                    .from('categories')
+                    .select('id, name_ua, emoji, slug')
+                    .eq('active', true)
+                    .order('sort_order');
+                categories = catData || [];
+
+                // Міста
+                const { data: cityData } = await supabase
+                    .from('cities')
+                    .select('id, name_ua')
+                    .eq('active', true);
+                cities = cityData || [];
+
+                // Оголошення
+                await loadListings();
+
+                // Відобразити категорії
+                renderCategories();
+                populateFormFields();
+
+                // Оновити ініціали
+                document.getElementById('userInitial').textContent = getInitials('Користувач');
+
+            } catch (e) {
+                console.error('Помилка завантаження:', e);
+                showToast('⚠️ Помилка завантаження даних', true);
+            }
+        }
+
+        async function loadListings() {
+            const { data, error } = await supabase
+                .from('listings')
+                .select(`
+                    id, title, description, price, is_free, is_negotiable,
+                    photos, status, created_at,
+                    categories!inner(name_ua, emoji),
+                    cities!inner(name_ua),
+                    users!inner(first_name, username)
+                `)
+                .eq('status', 'active')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Помилка:', error);
+                allListings = [];
+            } else {
+                allListings = data || [];
+            }
+            renderListings();
+        }
+
+        // =========================================
+        // РЕНДЕРИНГ КАТЕГОРІЙ
+        // =========================================
+        function renderCategories() {
+            let html = `
+                <button class="category-chip active px-5 py-2.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm whitespace-nowrap shadow-md" data-category="all">
+                    Всі
+                </button>
+            `;
+            categories.forEach(c => {
+                html += `
+                    <button class="category-chip px-5 py-2.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap hover:bg-surface-container-high transition-colors" data-category="${c.id}">
+                        ${c.emoji || ''} ${c.name_ua}
+                    </button>
+                `;
+            });
+            categoriesContainer.innerHTML = html;
+
+            // Обробка кліків по категоріях
+            document.querySelectorAll('.category-chip').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.category-chip').forEach(b => {
+                        b.classList.remove('active', 'bg-primary', 'text-on-primary', 'shadow-md');
+                        b.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+                    });
+                    this.classList.add('active', 'bg-primary', 'text-on-primary', 'shadow-md');
+                    this.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+
+                    currentFilter = this.dataset.category;
+                    renderListings();
+                });
+            });
+        }
+
+        // =========================================
+        // РЕНДЕРИНГ ОГОЛОШЕНЬ
+        // =========================================
+        function renderListings() {
+            const search = searchInput.value.toLowerCase();
+            const catId = currentFilter;
+
+            let filtered = allListings.filter(l => {
+                if (catId !== 'all' && l.category_id != catId) return false;
+                if (search && !l.title.toLowerCase().includes(search) &&
+                    !(l.description || '').toLowerCase().includes(search)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                listingsContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            listingsContainer.innerHTML = filtered.map((l, index) => {
+                const cat = l.categories || {};
+                const city = l.cities || {};
+                const user = l.users || {};
+                const photos = l.photos || [];
+                const priceText = formatPrice(l);
+
+                const photoHtml = photos.length > 0 ?
+                    `<img class="listing-image" src="${photos[0]}" alt="${l.title}" loading="lazy" onerror="this.style.display='none'" />` :
+                    `<div class="w-full h-full bg-surface-container flex items-center justify-center text-4xl text-outline">${cat.emoji || '📦'}</div>`;
+
+                return `
+                    <div class="glass-card rounded-xl overflow-hidden shadow-sm transition-card group border border-white/20 card-enter" style="transition-delay: ${index * 0.05}s">
+                        <div class="aspect-square relative overflow-hidden">
+                            ${photoHtml}
+                            <span class="absolute top-2 left-2 px-2 py-1 bg-primary/80 backdrop-blur-md text-[10px] font-bold text-white rounded-md uppercase tracking-wider">${cat.name_ua || 'Без категорії'}</span>
+                        </div>
+                        <div class="p-3">
+                            <h3 class="font-title-md text-[14px] line-clamp-2 leading-tight mb-1">${l.title}</h3>
+                            <div class="flex items-center gap-1 text-on-surface-variant mb-2">
+                                <span class="material-symbols-outlined text-[14px]">location_on</span>
+                                <span class="text-[11px] font-medium">${city.name_ua || ''}</span>
+                            </div>
+                            <div class="text-primary font-price-tag text-price-tag">${priceText}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Анімація появи карток
+            requestAnimationFrame(() => {
+                document.querySelectorAll('.card-enter').forEach((el, i) => {
+                    setTimeout(() => el.classList.add('visible'), i * 50);
+                });
+            });
+        }
+
+        // =========================================
+        // ЗАПОВНЕННЯ ПОЛІВ ФОРМИ
+        // =========================================
+        function populateFormFields() {
+            const formCat = document.getElementById('formCategory');
+            formCat.innerHTML = '';
+            categories.forEach(c => {
+                formCat.innerHTML += `<option value="${c.id}">${c.emoji || ''} ${c.name_ua}</option>`;
+            });
+
+            const formCity = document.getElementById('formCity');
+            formCity.innerHTML = '';
+            cities.forEach(c => {
+                formCity.innerHTML += `<option value="${c.id}">${c.name_ua}</option>`;
+            });
+        }
+
+        // =========================================
+        // МОДАЛЬНЕ ВІКНО
+        // =========================================
+        document.getElementById('fabAdd').onclick = () => modal.classList.add('active');
+        document.getElementById('closeModalBtn').onclick = () => modal.classList.remove('active');
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('active'); };
+
+        // Попередній перегляд фото
+        document.getElementById('formPhotos').addEventListener('change', function(e) {
+            const preview = document.getElementById('photoPreview');
+            preview.innerHTML = '';
+            const files = Array.from(e.target.files);
+            files.slice(0, 5).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = document.createElement('img');
+                    img.src = ev.target.result;
+                    preview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+            if (files.length > 5) showToast('⚠️ Максимум 5 фото', true);
+        });
+
+        // =========================================
+        // ВІДПРАВЛЕННЯ ФОРМИ
+        // =========================================
+        document.getElementById('listingForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const categoryId = document.getElementById('formCategory').value;
+            const cityId = document.getElementById('formCity').value;
+            const title = document.getElementById('formTitle').value.trim();
+            const desc = document.getElementById('formDesc').value.trim();
+            const priceRaw = document.getElementById('formPrice').value.trim();
+            const files = document.getElementById('formPhotos').files;
+
+            if (!title) { showToast('⚠️ Введіть заголовок', true); return; }
+
+            let price = 0,
+                is_free = false,
+                is_negotiable = false;
+            const lower = priceRaw.toLowerCase();
+            if (lower === '0' || lower === 'безкоштовно') {
+                is_free = true;
+            } else if (lower === 'договірна' || lower === 'торг') {
+                is_negotiable = true;
+            } else {
+                const parsed = parseFloat(priceRaw.replace(',', '.').replace(/[^0-9.]/g, ''));
+                if (!isNaN(parsed) && parsed > 0) price = parsed;
+                else if (priceRaw !== '') { showToast('⚠️ Введіть коректну ціну', true); return; }
+            }
+
+            let photoUrls = [];
+            if (files && files.length > 0) {
+                for (let i = 0; i < Math.min(files.length, 5); i++) {
+                    const file = files[i];
+                    const reader = new FileReader();
+                    const url = await new Promise((resolve) => {
+                        reader.onload = (e) => resolve(e.target.result);
+                        reader.readAsDataURL(file);
+                    });
+                    photoUrls.push(url);
+                }
+            }
+
+            try {
+                await supabase.from('users').upsert({
+                    id: TELEGRAM_ID,
+                    first_name: 'Користувач',
+                    username: 'user_' + TELEGRAM_ID,
+                });
+
+                const { error } = await supabase.from('listings').insert({
+                    user_id: TELEGRAM_ID,
+                    category_id: parseInt(categoryId),
+                    city_id: parseInt(cityId),
+                    title: title,
+                    description: desc,
+                    price: price,
+                    is_free: is_free,
+                    is_negotiable: is_negotiable,
+                    photos: photoUrls,
+                    status: 'pending'
+                });
+
+                if (error) {
+                    console.error('Помилка:', error);
+                    showToast('❌ Помилка публікації', true);
+                    return;
+                }
+
+                showToast('✅ Оголошення подано на модерацію!');
+                modal.classList.remove('active');
+                this.reset();
+                document.getElementById('photoPreview').innerHTML = '';
+                await loadListings();
+
+            } catch (e) {
+                console.error('Помилка:', e);
+                showToast('❌ Сталася помилка', true);
+            }
+        });
+
+        // =========================================
+        // ФІЛЬТРИ
+        // =========================================
+        searchInput.addEventListener('input', renderListings);
+
+        // =========================================
+        // НАВІГАЦІЯ
+        // =========================================
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.nav-item').forEach(b => {
+                    b.classList.remove('text-primary', 'font-bold');
+                    b.classList.add('text-on-surface-variant');
+                    b.querySelector('.material-symbols-outlined').style.fontVariationSettings = "'FILL' 0";
+                });
+                this.classList.add('text-primary', 'font-bold');
+                this.classList.remove('text-on-surface-variant');
+                this.querySelector('.material-symbols-outlined').style.fontVariationSettings = "'FILL' 1";
+
+                const tab = this.dataset.tab;
+                if (tab === 'profile') {
+                    showToast('👤 Профіль — в розробці');
+                } else if (tab === 'saved') {
+                    showToast('❤️ Збережені — в розробці');
+                } else if (tab === 'search') {
+                    searchInput.focus();
+                }
+            });
+        });
+
+        // =========================================
+        // ЗАПУСК
+        // =========================================
+        loadData();
+        console.log('✅ UA Costa Market WebApp завантажено!');
+    </script>
 </body>
 </html>
